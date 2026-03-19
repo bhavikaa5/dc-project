@@ -1,0 +1,93 @@
+version: "3.8"
+
+services:
+  master:
+    build: .
+    container_name: dfs-master
+    command: python -m dfs.master.server -c config/settings.yaml
+    ports:
+      - "5000:5000"
+    volumes:
+      - master-data:/app/data/master
+      - ./logs:/app/logs
+    networks:
+      - dfs-net
+    restart: unless-stopped
+
+  storage1:
+    build: .
+    container_name: dfs-storage1
+    command: python -m dfs.storage.server node1 -p 6001 -c config/settings.yaml
+    ports:
+      - "6001:6001"
+    volumes:
+      - storage1-data:/app/data/storage/node1
+      - ./logs:/app/logs
+    environment:
+      - DFS_MASTER_HOST=${DFS_MASTER_HOST:-master.railway.internal}
+    networks:
+      - dfs-net
+    depends_on:
+      - master
+    restart: unless-stopped
+
+  storage2:
+    build: .
+    container_name: dfs-storage2
+    command: python -m dfs.storage.server node2 -p 6002 -c config/settings.yaml
+    ports:
+      - "6002:6002"
+    volumes:
+      - storage2-data:/app/data/storage/node2
+      - ./logs:/app/logs
+    environment:
+      - DFS_MASTER_HOST=${DFS_MASTER_HOST:-master.railway.internal}
+    networks:
+      - dfs-net
+    depends_on:
+      - master
+    restart: unless-stopped
+
+  storage3:
+    build: .
+    container_name: dfs-storage3
+    command: python -m dfs.storage.server node3 -p 6003 -c config/settings.yaml
+    ports:
+      - "6003:6003"
+    volumes:
+      - storage3-data:/app/data/storage/node3
+      - ./logs:/app/logs
+    environment:
+      - DFS_MASTER_HOST=${DFS_MASTER_HOST:-master.railway.internal}
+    networks:
+      - dfs-net
+    depends_on:
+      - master
+    restart: unless-stopped
+
+  web:
+    build: .
+    container_name: dfs-web
+    command: python -m dfs.web.app -c config/settings.yaml
+    ports:
+      - "8080:8080"
+    environment:
+      - DFS_MASTER_HOST=${DFS_MASTER_HOST:-master.railway.internal}
+    networks:
+      - dfs-net
+    depends_on:
+      - master
+      - storage1
+      - storage2
+      - storage3
+    restart: unless-stopped
+
+volumes:
+  master-data:
+  storage1-data:
+  storage2-data:
+  storage3-data:
+
+networks:
+  dfs-net:
+    driver: bridge

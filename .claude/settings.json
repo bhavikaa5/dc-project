@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -c \"from dfs.web.app import create_app; app = create_app\\(\\); routes = sorted\\(r.rule for r in app.url_map.iter_rules\\(\\) if ''static'' not in r.rule\\); print\\(''\\\\n''.join\\(routes\\)\\)\")",
+      "Bash(python -c \"from dfs.common.vector_clock import VectorClock; a = VectorClock\\(''node1''\\); b = VectorClock\\(''node2''\\); a.send_event\\(\\); snap = a.snapshot\\(\\); b.receive_event\\(snap\\); print\\(''VectorClock OK''\\); print\\(''node1:'', a.snapshot\\(\\)\\); print\\(''node2:'', b.snapshot\\(\\)\\); print\\(''happens_before:'', VectorClock.happens_before\\({''node1'':1}, {''node1'':2}\\)\\)\")",
+      "Bash(python -c \":*)"
+    ]
+  }
+}

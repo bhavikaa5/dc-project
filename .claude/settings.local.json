@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pip install:*)",
+      "Bash(python -m pytest tests/test_unit.py -v)",
+      "Bash(python -m pytest tests/test_integration.py -v)",
+      "Bash(python -m pytest tests/ -v)",
+      "Bash(python -c \"from dfs.web.app import create_app; app = create_app\\(\\); print\\(''Flask app created successfully''\\); print\\(''Routes:'', [r.rule for r in app.url_map.iter_rules\\(\\) if r.rule != ''/static/<path:filename>'']\\)\")",
+      "Bash(python -c \"from dfs.web.app import create_app; app = create_app\\(\\); print\\(''Flask app created OK''\\); print\\([r.rule for r in app.url_map.iter_rules\\(\\) if ''static'' not in r.rule]\\)\")"
+    ]
+  }
+}

@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DFS — Distributed File Storage</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <!-- Sidebar -->
+    <nav class="sidebar" id="sidebar">
+        <div class="sidebar-logo">
+            <div class="logo-icon">⬡</div>
+            <span class="logo-text">DFS</span>
+            <span class="logo-version">v2.0</span>
+        </div>
+        <ul class="nav-links">
+            <li><a href="#" class="nav-link active" data-page="dashboard">
+                <span class="nav-icon">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+                </span>
+                <span class="nav-label">Dashboard</span>
+            </a></li>
+            <li><a href="#" class="nav-link" data-page="files">
+                <span class="nav-icon">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>
+                </span>
+                <span class="nav-label">Files</span>
+            </a></li>
+            <li><a href="#" class="nav-link" data-page="nodes">
+                <span class="nav-icon">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+                </span>
+                <span class="nav-label">Nodes</span>
+            </a></li>
+            <li><a href="#" class="nav-link" data-page="events">
+                <span class="nav-icon">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                </span>
+                <span class="nav-label">Events</span>
+            </a></li>
+            <li><a href="#" class="nav-link" data-page="admin">
+                <span class="nav-icon">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+                </span>
+                <span class="nav-label">Admin</span>
+            </a></li>
+        </ul>
+        <div class="sidebar-footer">
+            <div class="status-indicator">
+                <span id="connection-dot" class="dot dot-offline"></span>
+                <span id="connection-text">Offline</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Mobile header -->
+    <header class="mobile-header">
+        <button class="menu-btn" onclick="toggleSidebar()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <span class="logo-text">DFS</span>
+        <span id="mob-status" class="dot dot-offline"></span>
+    </header>
+
+    <!-- Main area -->
+    <div class="main-wrap">
+
+        <!-- ── DASHBOARD ─────────────────────────────────────── -->
+        <div class="page active" id="page-dashboard">
+            <div class="page-header">
+                <div class="page-title-group">
+                    <h1>Dashboard</h1>
+                    <span class="page-subtitle">Real-time system overview</span>
+                </div>
+                <button class="btn btn-secondary btn-sm" onclick="refreshAll()">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                    Refresh
+                </button>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon-wrap stat-icon-files">📁</div>
+                    <div class="stat-body">
+                        <div class="stat-value" id="stat-files">—</div>
+                        <div class="stat-label">Total Files</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon-wrap stat-icon-alive">🟢</div>
+                    <div class="stat-body">
+                        <div class="stat-value" id="stat-alive">—</div>
+                        <div class="stat-label">Alive Nodes</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon-wrap stat-icon-dead">🔴</div>
+                    <div class="stat-body">
+                        <div class="stat-value" id="stat-dead">—</div>
+                        <div class="stat-label">Dead Nodes</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon-wrap stat-icon-storage">💾</div>
+                    <div class="stat-body">
+                        <div class="stat-value" id="stat-storage">—</div>
+                        <div class="stat-label">Free Storage</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="charts-row">
+                <div class="chart-card">
+                    <div class="chart-card-header">
+                        <h3>Storage per Node</h3>
+                    </div>
+                    <div class="chart-wrap">
+                        <canvas id="storage-chart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-card-header">
+                        <h3>Recent Activity</h3>
+                    </div>
+                    <div id="dash-events" class="mini-events">
+                        <div class="loading">Loading...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── FILES ─────────────────────────────────────────── -->
+        <div class="page" id="page-files">
+            <div class="page-header">
+                <div class="page-title-group">
+                    <h1>Files</h1>
+                    <span class="page-subtitle" id="files-subtitle">—</span>
+                </div>
+                <button class="btn btn-primary" onclick="openUpload()">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
+                    Upload
+                </button>
+            </div>
+
+            <div class="search-bar">
+                <span class="search-icon">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                </span>
+                <input type="text" id="file-search" placeholder="Search files…" oninput="filterFiles()">
+            </div>
+
+            <div id="upload-area" class="upload-area hidden">
+                <div class="drop-zone" id="drop-zone">
+                    <span class="drop-icon">
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
+                    </span>
+                    <p>Drag &amp; drop files here or <label for="file-input" class="link">browse</label></p>
+                    <p style="font-size:12px;margin-top:6px;opacity:0.6">Supports any file type · Max 500 MB</p>
+                    <input type="file" id="file-input" multiple hidden>
+                </div>
+                <div id="upload-progress-wrap" class="hidden">
+                    <div class="progress-bar"><div class="progress-fill" id="upload-fill"></div></div>
+                    <span id="upload-status-text">Uploading…</span>
+                </div>
+                <button class="btn btn-sm btn-secondary" onclick="closeUpload()">Cancel</button>
+            </div>
+
+            <div class="table-wrap">
+                <table class="data-table" id="files-table">
+                    <thead>
+                        <tr>
+                            <th>Filename</th>
+                            <th>Size</th>
+                            <th>Version</th>
+                            <th>Chunks</th>
+                            <th>Stored</th>
+                            <th>Modified</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="files-tbody">
+                        <tr><td colspan="7" class="loading">Loading files…</td></tr>
+                    </tbody>
+                </table>
+                <div id="no-files" class="empty-state hidden">
+                    <div class="empty-icon">📭</div>
+                    <p>No files stored yet. Upload your first file!</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── NODES ─────────────────────────────────────────── -->
+        <div class="page" id="page-nodes">
+            <div class="page-header">
+                <div class="page-title-group">
+                    <h1>Storage Nodes</h1>
+                    <span class="page-subtitle" id="nodes-summary">—</span>
+                </div>
+                <button class="btn btn-secondary btn-sm" onclick="refreshNodes()">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                    Refresh
+                </button>
+            </div>
+            <div class="nodes-grid" id="nodes-grid">
+                <div class="loading">Loading nodes…</div>
+            </div>
+        </div>
+
+        <!-- ── EVENTS ─────────────────────────────────────────── -->
+        <div class="page" id="page-events">
+            <div class="page-header">
+                <div class="page-title-group">
+                    <h1>Activity Log</h1>
+                    <span class="page-subtitle">System audit trail</span>
+                </div>
+                <button class="btn btn-secondary btn-sm" onclick="refreshEvents()">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                    Refresh
+                </button>
+            </div>
+            <div class="events-list" id="events-list">
+                <div class="loading">Loading events…</div>
+            </div>
+        </div>
+
+        <!-- ── ADMIN ─────────────────────────────────────────── -->
+        <div class="page" id="page-admin">
+            <div class="page-header">
+                <div class="page-title-group">
+                    <h1>Admin</h1>
+                    <span class="page-subtitle">System management &amp; health</span>
+                </div>
+            </div>
+
+            <div class="admin-grid">
+                <!-- Replication -->
+                <div class="admin-card">
+                    <div class="admin-card-header">
+                        <div class="admin-card-icon" style="background:rgba(99,102,241,0.15);color:var(--primary-h)">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                        </div>
+                        <h3>Replication Status</h3>
+                    </div>
+                    <p class="admin-desc">Chunks with fewer replicas than the configured replication factor.</p>
+                    <div id="replication-status" class="status-badge-wrap">
+                        <span class="health-chip chip-warn">Loading…</span>
+                    </div>
+                    <div id="replication-table-wrap" class="hidden">
+                        <table class="data-table mini-table">
+                            <thead><tr><th>File</th><th>Chunk</th><th>Copies</th><th>Needed</th></tr></thead>
+                            <tbody id="replication-tbody"></tbody>
+                        </table>
+                    </div>
+                    <button class="btn btn-primary btn-sm" onclick="triggerReplication()">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                        Trigger Re-replication
+                    </button>
+                </div>
+
+                <!-- Dead node cleanup -->
+                <div class="admin-card">
+                    <div class="admin-card-header">
+                        <div class="admin-card-icon" style="background:var(--danger-dim);color:var(--danger)">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                        </div>
+                        <h3>Dead Node Cleanup</h3>
+                    </div>
+                    <p class="admin-desc">Remove all dead node records from master metadata. Use after permanently decommissioning nodes.</p>
+                    <button class="btn btn-danger btn-sm" onclick="removeDeadNodes()">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                        Remove Dead Nodes
+                    </button>
+                </div>
+
+                <!-- Integrity -->
+                <div class="admin-card">
+                    <div class="admin-card-header">
+                        <div class="admin-card-icon" style="background:var(--success-dim);color:var(--success)">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        </div>
+                        <h3>Chunk Integrity</h3>
+                    </div>
+                    <p class="admin-desc">SHA-256 verification results from each storage node. Nodes self-check every 60 seconds.</p>
+                    <div id="integrity-stats" class="integrity-grid">
+                        <div class="loading">Loading…</div>
+                    </div>
+                </div>
+
+                <!-- Vector Clock -->
+                <div class="admin-card">
+                    <div class="admin-card-header">
+                        <div class="admin-card-icon" style="background:var(--warning-dim);color:var(--warning)">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        </div>
+                        <h3>Vector Clock State</h3>
+                    </div>
+                    <p class="admin-desc">Current web dashboard vector clock for distributed event ordering.</p>
+                    <div id="vector-clock-display" class="code-block">—</div>
+                </div>
+            </div>
+        </div>
+
+    </div><!-- end main-wrap -->
+
+    <!-- Versions Modal -->
+    <div id="versions-modal" class="modal-overlay hidden">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>Versions — <span id="versions-filename" style="color:var(--primary-h)"></span></h2>
+                <button class="modal-close" onclick="closeVersionsModal()">✕</button>
+            </div>
+            <div class="modal-body">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Ver</th>
+                            <th>Version ID</th>
+                            <th>Size</th>
+                            <th>Created</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="versions-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast container -->
+    <div id="toast-container"></div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
